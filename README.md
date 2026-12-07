@@ -10,7 +10,7 @@ English | [中文](README_zh.md)
 | --- | --- | --- |
 | `Z01_std` | 27 | Baseline model: 2 × 7-DoF arms (shoulder ×3, elbow, wrist ×3), 1-DoF waist (`waist_yaw`; pitch/roll welded), 2 × 6-DoF legs (hip ×3, knee, ankle ×2); fixed head with a depth camera |
 | `Z01_std_add_head` | 29 | `Z01_std` with an actuated 2-DoF head (`head_pitch` / `head_yaw`) and a camera mount; waist pitch/roll welded |
-| `Z01_std_add_orin` | 29 | Same kinematics as `Z01_std_add_head`, plus the Orin compute module: refreshed appearance meshes (T4_STL_1023_4) and updated torso mass/inertia |
+| `Z01_std_add_orin` | 29 | Same kinematics as `Z01_std_add_head`, plus the Orin compute module: refreshed appearance meshes (T4_STL_1023_4) and its own torso mass/inertia calibration |
 | `Z01_std_add_waist` | 29 | `Z01_std` body with a 3-DoF waist (`waist_pitch` / `waist_roll` / `waist_yaw`); head stays fixed with the camera folded into `torso_link` |
 | `Z01_std_parallel_ankle` | 33 | Adds a parallel ankle linkage: per side, two rod joints (`ankle_1` / `ankle_2`) rigidly coupled to `ankle_pitch` / `ankle_roll` via tendon equality constraints. **Single source of truth for the robot body used in multi-robot scenes.** |
 | `Z01_std_football_player` | 33 | Same robot as `parallel_ankle`, plus a RoboCup soccer-field scene (`xml/scene/soccer_field.xml`, `soccer_field_assets.xml`, `center_circle_ring.obj`) |

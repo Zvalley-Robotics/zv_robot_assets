@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `Z01_std` | 27 | 基线模型：双臂 2 × 7 自由度（肩 ×3、肘、腕 ×3）、腰 1 自由度（`waist_yaw`；pitch/roll 焊死）、双腿 2 × 6 自由度（髋 ×3、膝、踝 ×2）；头部固定，带一路深度相机 |
 | `Z01_std_add_head` | 29 | 在 `Z01_std` 基础上将头部改为 2 自由度可动（`head_pitch` / `head_yaw`）并挂载相机；腰 pitch/roll 焊死 |
-| `Z01_std_add_orin` | 29 | 运动学与 `Z01_std_add_head` 一致，额外搭载 Orin 计算模块：外观网格更新为 T4_STL_1023_4，躯干质量/惯量按 Orin 版本调整 |
+| `Z01_std_add_orin` | 29 | 运动学与 `Z01_std_add_head` 一致，额外搭载 Orin 计算模块：外观网格更新为 T4_STL_1023_4，躯干质量/惯量单独标定 |
 | `Z01_std_add_waist` | 29 | 本体同 `Z01_std`，但腰部 pitch/roll/yaw 三个关节均可动；头部仍固定（相机折叠进 `torso_link`） |
 | `Z01_std_parallel_ankle` | 33 | 增加踝部并联机构：每侧两根连杆关节（`ankle_1` / `ankle_2`）通过肌腱 equality 约束与 `ankle_pitch` / `ankle_roll` 刚性耦合。**多机器人场景中机器人本体的唯一真源。** |
 | `Z01_std_football_player` | 33 | 机器人本体同 `parallel_ankle`，另含 RoboCup 足球场场景（`xml/scene/soccer_field.xml`、`soccer_field_assets.xml`、`center_circle_ring.obj`） |

@@ -7,9 +7,9 @@
 
   <link name="torso_link">
     <inertial>
-      <origin xyz="0.0009803 -0.0006637 0.180334" rpy="0 0 0"/>
-      <mass value="9.4921"/>
-      <inertia ixx="0.1325020376" ixy="0.0001948163" ixz="0.0000328823" iyy="0.1192568795" iyz="-0.0008300631" izz="0.0345011038"/>
+      <origin xyz="-0.0019648 -0.000044 0.1262272" rpy="0 0 0"/>
+      <mass value="11.3459"/>
+      <inertia ixx="0.114154" ixy="-0.001812" ixz="0.001276" iyy="0.123628" iyz="-0.011142" izz="0.059"/>
     </inertial>
     <visual>
       <origin xyz="0 0 -0.043" rpy="0 0 0"/>

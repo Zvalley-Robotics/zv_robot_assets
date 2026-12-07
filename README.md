@@ -4,8 +4,6 @@ MuJoCo / URDF simulation assets for the **Z01 humanoid robot** (Zvalley Robotics
 
 English | [中文](README_zh.md)
 
-📄 Product manual: [Z01 Robot Product Manual.pdf](Z01%20Robot%20Product%20Manual.pdf)
-
 ## Model variants
 
 | Directory | Actuated joints | Description |
@@ -28,8 +26,7 @@ zv_robot_assets/
 ├── Z01_std_add_waist/           # + actuated 3-DoF waist (head fixed)
 ├── Z01_std_parallel_ankle/      # + parallel ankle linkage (tendon-coupled)
 ├── Z01_std_football_player/     # + RoboCup soccer field scene
-├── Z01_std_robocup/             # 6-robot multi-agent scene (generated)
-└── Z01 Robot Product Manual.pdf
+└── Z01_std_robocup/             # 6-robot multi-agent scene (generated)
 ```
 
 Each robot model directory follows the same layout:

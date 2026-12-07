@@ -4,8 +4,6 @@
 
 [English](README.md) | 中文
 
-📄 产品手册：[Z01 Robot Product Manual.pdf](Z01%20Robot%20Product%20Manual.pdf)
-
 ## 模型变体
 
 | 目录 | 可动关节 | 说明 |
@@ -28,8 +26,7 @@ zv_robot_assets/
 ├── Z01_std_add_waist/           # + 3 自由度可动腰（头部固定）
 ├── Z01_std_parallel_ankle/      # + 踝部并联机构（肌腱耦合）
 ├── Z01_std_football_player/     # + RoboCup 足球场场景
-├── Z01_std_robocup/             # 6 机器人多机场景（生成物）
-└── Z01 Robot Product Manual.pdf
+└── Z01_std_robocup/             # 6 机器人多机场景（生成物）
 ```
 
 每个机器人模型目录结构一致：

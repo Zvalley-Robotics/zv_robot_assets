@@ -4,6 +4,8 @@
 
 [English](README.md) | 中文
 
+📄 产品手册：[Z01 Robot Product Manual.pdf](Z01%20Robot%20Product%20Manual.pdf)
+
 ## 模型变体
 
 | 目录 | 可动关节 | 说明 |
@@ -26,7 +28,8 @@ zv_robot_assets/
 ├── Z01_std_add_waist/           # + 3 自由度可动腰（头部固定）
 ├── Z01_std_parallel_ankle/      # + 踝部并联机构（肌腱耦合）
 ├── Z01_std_football_player/     # + RoboCup 足球场场景
-└── Z01_std_robocup/             # 6 机器人多机场景（生成物）
+├── Z01_std_robocup/             # 6 机器人多机场景（生成物）
+└── Z01 Robot Product Manual.pdf
 ```
 
 每个机器人模型目录结构一致：
@@ -49,7 +52,7 @@ zv_robot_assets/
 
 `xml/` 下的文件全部是**生成物**。修改机器人的正确方式：
 
-1. 修改 **URDF**（几何、运动学、惯量）、**CSV**（手工实测参数，如 `armature`）或 **`urdf_to_xml.yaml`**（基座高度、分模式 armature、电机 `ctrlrange` 规则、全胶囊碰撞规则与显式排除对、经 XPath 追加的相机与装饰补丁）。
+1. 修改 **URDF**（几何、运动学、惯量）、**CSV**（手工实测参数，如 `armature`）或 **`urdf_to_xml.yaml`**（基座高度、分模式 armature、电机 `ctrlrange` 规则、全胶囊碰撞规则与显式排除对、经 XPath 追加的相机与装饰补丁）。配置可通过 `extends:` 相互继承（如 `add_orin` 继承 `add_head`、`add_waist` 继承 `Z01_std`）。
 2. 用配套仿真工作区（`robot_assets/utils/`）的转换器重新生成 MJCF。不要手改 `xml/` 下的任何文件。
 
 `Z01_std_robocup` 场景由 `robot_assets/utils/gen_robocup_multi_xml.py` 生成：

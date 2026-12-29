@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <mujoco model="Z01_std_robocup">
-  <!-- 由 robot_assets/utils/gen_robocup_multi_xml.py 生成，请勿手改；6 台机器人本体在 robots/robot_0X.xml（同样是生成物），唯一真源是 Z01_std_parallel_ankle/xml/Z01_std_parallel_ankle.xml-->
+  <!-- 自动生成的多机场景主文件，请勿手改-->
   <compiler angle="radian" meshdir="../../Z01_std_football_player/meshes/" />
   <option timestep="0.0025" iterations="50" ls_iterations="25" tolerance="1e-7" />
   <size njmax="4000" nconmax="2000" />

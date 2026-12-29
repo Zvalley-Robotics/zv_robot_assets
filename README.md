@@ -1,81 +1,327 @@
-# Z01 Robot Assets
+# Z01_std Series Description Files (Production Version)
 
-MuJoCo / URDF simulation assets for the **Z01 humanoid robot** (Zvalley Robotics), covering the baseline model and the variants used for RoboCup humanoid development.
+This document describes the differences between the `Z01_std*` description files,
+selection guidance, robot production number ranges, and directory contents.
 
-English | [中文](README_zh.md)
+> Status: initial draft; this document will be updated when related content changes.
 
-## Model variants
+## Contents
 
-| Directory | Actuated joints | Description |
-| --- | --- | --- |
-| `Z01_std` | 27 | Baseline model: 2 × 7-DoF arms (shoulder ×3, elbow, wrist ×3), 1-DoF waist (`waist_yaw`; pitch/roll welded), 2 × 6-DoF legs (hip ×3, knee, ankle ×2); fixed head with a depth camera |
-| `Z01_std_add_head` | 29 | `Z01_std` with an actuated 2-DoF head (`head_pitch` / `head_yaw`) and a camera mount; waist pitch/roll welded |
-| `Z01_std_add_orin` | 29 | Same kinematics as `Z01_std_add_head`, plus the Orin compute module: refreshed appearance meshes (T4_STL_1023_4) and its own torso mass/inertia calibration |
-| `Z01_std_add_waist` | 29 | `Z01_std` body with a 3-DoF waist (`waist_pitch` / `waist_roll` / `waist_yaw`); head stays fixed with the camera folded into `torso_link` |
-| `Z01_std_parallel_ankle` | 33 | Adds a parallel ankle linkage: per side, two rod joints (`ankle_1` / `ankle_2`) rigidly coupled to `ankle_pitch` / `ankle_roll` via tendon equality constraints. **Single source of truth for the robot body used in multi-robot scenes.** |
-| `Z01_std_football_player` | 33 | Same robot as `parallel_ankle`, plus a RoboCup soccer-field scene (`xml/scene/soccer_field.xml`, `soccer_field_assets.xml`, `center_circle_ring.obj`) |
-| `Z01_std_robocup` | 6 × 33 | Generated multi-robot scene: six `parallel_ankle` robots on one field, each with its own depth camera, in two team colours (robot_01..03 blue / robot_04..06 red). See [`Z01_std_robocup/README.md`](Z01_std_robocup/README.md) |
+- [1. Series Overview and Inheritance](#1-series-overview-and-inheritance)
+- [2. Version Differences and Selection Guidance (Initial Draft)](#2-version-differences-and-selection-guidance-initial-draft)
+- [3. Directory Structure and Contents of Each Description File](#3-directory-structure-and-contents-of-each-description-file)
+- [4. Robot Production Number Ranges and Selection](#4-robot-production-number-ranges-and-selection)
+- [5. Utility Script](#5-utility-script)
 
-## Repository layout
+---
 
-```
-zv_robot_assets/
-├── Z01_std/                     # baseline, 27 DoF, fixed head + camera
-├── Z01_std_add_head/            # + actuated 2-DoF head + camera
-├── Z01_std_add_orin/            # add_head + Orin compute module
-├── Z01_std_add_waist/           # + actuated 3-DoF waist (head fixed)
-├── Z01_std_parallel_ankle/      # + parallel ankle linkage (tendon-coupled)
-├── Z01_std_football_player/     # + RoboCup soccer field scene
-└── Z01_std_robocup/             # 6-robot multi-agent scene (generated)
-```
+## 1. Series Overview and Inheritance
 
-Each robot model directory follows the same layout:
+`Z01_std` is the production (`std`) stage. It currently includes 7 robot/single-robot
+scene description directories and 1 RoboCup multi-robot scene directory:
 
 ```
-<variant>/
-├── urdf/            # URDF source model — the source of truth
-├── xml/             # generated MuJoCo MJCF model (output — do not hand-edit)
-├── meshes/          # STL/OBJ meshes (millimetre units, scaled 0.001 on import)
-├── csv/             # joint & link tables: limits, effort, armature, inertia, mesh poses
-└── urdf_to_xml.yaml # generation config: base height, per-pattern armature, motor rules,
-                     # capsule-collision rules, camera & decoration patches
+Z01_std                         Production base version (27 actuators; fixed head, yaw-only waist, serial ankle)
+├── Z01_std_add_head            Head version (29 actuators; 2-DoF head)
+│   ├── Z01_std_add_orin        Head + Orin compute backpack version (torso mass/inertia/appearance updated)
+│   └── Z01_std_parallel_ankle  Parallel-ankle version (29 actuators; 2-DoF head)
+│       └── Z01_std_football_player  Parallel-ankle version + single-robot soccer field scene (soccer/goal model)
+└── Z01_std_add_waist           Waist version (29 actuators; 3-DoF waist, fixed head)
+    └── Z01_std_parallel_waist  Parallel-waist version (29 actuators; fixed head, serial ankle)
+
+Z01_std_robocup                 3V3 soccer scene: 6 × Z01_std_parallel_ankle + soccer field
 ```
 
-Hands ship as a fist / open-hand mesh pair (`left_fist` / `left_openhand`,
-`right_fist` / `right_openhand`); the generated models reference the open-hand
-mesh. Foot geometry is integrated into the ankle-roll meshes — there is no
-separate foot mesh.
+Except for `Z01_std` (config baseline) and `Z01_std_robocup` (no standalone config;
+generated artifact), the `urdf_to_xml.yaml` in each directory inherits its upstream
+configuration via `extends:`:
 
-## Generation pipeline
+| Directory | `urdf_to_xml.yaml` inherits from | Special patches/config |
+|-----------|----------------------------------|------------------------|
+| `Z01_std` | None (series config baseline, built-in defaults) | Head camera mounted on `torso_link`; full capsule collisions |
+| `Z01_std_add_head` | `../Z01_std/urdf_to_xml.yaml` | Head `head_yaw`/`head_pitch` movable; camera mounted on `head_pitch_link`; head motors placed first |
+| `Z01_std_add_orin` | `../Z01_std_add_head/urdf_to_xml.yaml` | Overrides `torso_link` capsule collisions; replaces torso mesh and inertia |
+| `Z01_std_add_waist` | `../Z01_std/urdf_to_xml.yaml` | Only `waist_pitch`/`waist_roll` are revolute in the URDF, no extra patches |
+| `Z01_std_parallel_ankle` | `../Z01_std_add_head/urdf_to_xml.yaml` | Ankle joints made passive + motor redirection + crank/foot sites + tendon/equality; `validate.strict: false` |
+| `Z01_std_football_player` | `../Z01_std_parallel_ankle/urdf_to_xml.yaml` | Adds includes for `scene/soccer_field_assets.xml` and `scene/soccer_field.xml` |
+| `Z01_std_parallel_waist` | `../Z01_std_add_waist/urdf_to_xml.yaml` | Waist made passive + motor redirection + crank/waist sites + tendon/equality; `validate.strict: false` |
+| `Z01_std_robocup` | No standalone config (generated artifact) | Generated by copying and combining `Z01_std_parallel_ankle` |
 
-Everything under `xml/` is a **generated artifact**. To change a robot:
+**Config merge rules**: when `extends:` is used, `patches` accumulate along the
+inheritance chain (child configs only add incremental patches); lists such as
+`joints`, `motors`, and `extras` are replaced as a whole, so overrides must be complete.
 
-1. Edit the **URDF** (geometry, kinematics, inertia), the **CSV** (hand-measured parameters such as `armature`), or **`urdf_to_xml.yaml`** (base height, armature patterns, motor `ctrlrange` rules, full-capsule collision rules with explicit exclusion pairs, camera and decoration patches appended via XPath). Configs may inherit from each other via `extends:` (e.g. `add_orin` extends `add_head`, `add_waist` extends `Z01_std`).
-2. Regenerate the MJCF with the converter from the companion simulation workspace (`robot_assets/utils/`). Never edit files under `xml/` by hand.
+**Common file meanings**:
 
-The `Z01_std_robocup` scene is generated by `robot_assets/utils/gen_robocup_multi_xml.py`:
+- `urdf/<model>.urdf`: reference model; entry point for maintaining structure, inertia,
+  and joint limits;
+- `csv/<model>_joints.csv`, `csv/<model>_links.csv`: tabular parameter tables derived
+  from the URDF;
+- `meshes/`: STL visual meshes (CAD exported in mm; uniformly used with
+  `scale="0.001 0.001 0.001"`);
+- `urdf_to_xml.yaml`: URDF → MJCF generation configuration (physics parameters, motors,
+  cameras, patches, collisions);
+- `xml/<model>.xml`: **final MJCF actually loaded at simulation runtime** (generated
+  result + patches);
+- `xml/generated/<model>_generated.xml`: pure auto-generated template (patches not
+  applied; do not edit by hand or load directly);
+- `left_fist.stl` and `right_fist.stl` in the mesh directories are not referenced by
+  the current URDF/XML and are retained assets.
+
+---
+
+## 2. Version Differences and Selection Guidance (Initial Draft)
+
+### 2.1 Version Differences Overview
+
+| Directory | Hardware/structure differences | Actuators | Head | Waist | Ankle | Key file differences |
+|-----------|--------------------------------|-----------|------|-------|-------|----------------------|
+| `Z01_std` | Production standard version | 27 | `head_yaw`/`head_pitch` are fixed (folded into `torso_link`; `depth_cam` mounted on `torso_link`) | Only `waist_yaw` movable (`waist_pitch`/`waist_roll` fixed) | Serial ankle (`ankle_pitch`/`ankle_roll` active) | URDF 33 links / 32 joints; XML 28 bodies / 94 geoms |
+| `Z01_std_add_head` | Adds a movable head to `Z01_std` | 29 | `head_yaw`/`head_pitch` are revolute, 12 N·m each; `depth_cam` mounted on `head_pitch_link` | Same as `Z01_std` | Serial ankle | Actuator order places the 2 head motors first; no `xml/generated/` |
+| `Z01_std_add_orin` | Head version + Orin compute backpack combination/new torso appearance | 29 | Same as `Z01_std_add_head` | Same as `Z01_std_add_head` | Serial ankle | `torso_link` mass 11.3459→11.3162 kg, center of mass/inertia updated, `torso_link.stl` replaced, mesh offset z −0.043→0; kinematics identical to `add_head` |
+| `Z01_std_add_waist` | Releases waist pitch/roll on top of `Z01_std` | 29 | Same as `Z01_std` (fixed) | `waist_pitch`/`waist_roll`/`waist_yaw` are all revolute (pitch/roll ±0.523 rad) | Serial ankle | 33 links / 32 joints; XML 30 bodies / 96 geoms; actuator order: arms → 3 waist axes → legs |
+| `Z01_std_parallel_ankle` | Head version + parallel-ankle mechanism | 29 | Same as `Z01_std_add_head` (2 DoF) | Only `waist_yaw` movable | Parallel ankle: active `ankle_1`/`ankle_2`, passive `ankle_passive_pitch_joint`/`ankle_passive_roll_joint`; 4 tendons + 4 equalities + foot/crank sites | 37 links / 36 joints; XML 34 bodies / 19 sites; no `xml/generated/`; `waist_pitch`/`waist_roll` are fixed in URDF with effort 50 |
+| `Z01_std_football_player` | Robot body identical to `Z01_std_parallel_ankle` + soccer field scene | 29 | Same as `Z01_std_parallel_ankle` | Same as `Z01_std_parallel_ankle` | Same as `Z01_std_parallel_ankle` | URDF/CSV contents identical to `parallel_ankle` (only model name differs); XML includes 2 extra scene files; `meshes/` adds 3 scene OBJ files (37 files total) |
+| `Z01_std_parallel_waist` | Waist version + parallel-waist mechanism; head remains fixed, serial ankle | 29 | Same as `Z01_std_add_waist` (fixed) | Parallel waist: active `waist_1`/`waist_2`, passive `waist_passive_pitch_joint`/`waist_passive_roll_joint`; `waist_yaw` remains active; 2 tendons + 2 equalities + crank/waist sites; passive pitch/roll limits ±0.2105 / ±0.4183 rad | Serial ankle | 35 links / 34 joints; XML 32 bodies / 9 sites; `waist_pitch`/`waist_roll` effort 100 in URDF |
+| `Z01_std_robocup` | Full 3V3 soccer scene: 6 `Z01_std_parallel_ankle` robots (`robot_01`..`robot_06`) + 14×9 m field + goals + center ball | 6 × 29 = 174 | Same as `Z01_std_parallel_ankle` per robot | Same as `Z01_std_parallel_ankle` per robot | Same as `Z01_std_parallel_ankle` per robot | No urdf/csv/meshes/yaml; `xml/` main file and 6 sub-models are generated artifacts (Large main file provided with package); `timestep="0.0025"` (400 Hz); also includes `Z01_std_robocup_large.xml` (22×14 m field) |
+
+Additional notes:
+
+- **Serial ankle**: `ankle_pitch`/`ankle_roll` are directly driven active joints.
+- **Parallel ankle/waist**: the URDF keeps the original joint names and links; XML
+  patches replace the original pitch/roll joints with passive joints
+  (`*_passive_*_joint`, with damping/friction), redirect active motors to the
+  `*_1`/`*_2` joints, and enforce rigidity with tendons + equality constraints. Motor
+  names keep the logical joint names (e.g., `left_ankle_pitch_motor` drives
+  `left_ankle_1`).
+- In `Z01_std_parallel_ankle`/`Z01_std_football_player` URDFs, `waist_pitch`/`waist_roll`
+  are fixed with `effort=50`, while `Z01_std`/`add_head`/`add_waist` use 100; this does
+  not affect the actuators of fixed joints (but note this when comparing parameters;
+  refer to each model's own file for exact values).
+- `Z01_std_add_orin` is a compute-backpack combination with kinematics identical to
+  `Z01_std_add_head`; differences are limited to `torso_link` mass/center of mass/inertia,
+  visual mesh, and mesh offset. Use this description when the backpack is installed,
+  but its torso mass may be inaccurate (no precise measured value); use with caution
+  and appropriately increase its randomization ranges or values.
+- Depending on configuration (head or no head, Orin backpack or not, parallel waist/ankle
+  or not), many description file combinations exist; this package provides only the most
+  typical ones, and other combinations must be composed as needed.
+- For simulation, using the XML files of the parallel versions (e.g.,
+  `Z01_std_parallel_ankle`, `Z01_std_parallel_waist`, and the scene variants
+  `Z01_std_football_player`, `Z01_std_robocup`) is recommended to fully reproduce
+  real-machine behavior.
+- If soccer/goal models are also needed, use `*football_player` (in this package:
+  `Z01_std_football_player`); for a complete 3V3 soccer match simulation, use `*robocup`
+  (in this package: `Z01_std_robocup`).
+
+### 2.2 Selecting a Version by Purpose (Initial Recommendation)
+
+| Purpose | Recommended description directory/files | Notes |
+|---------|----------------------------------------|-------|
+| **Training (RL/motion imitation/walking, etc.)** | Select by production number (see Section 4):<br>Production number ≤ 35: use old-version description files (not included in this package; contact technical staff to obtain them)<br>Production number 37 (waist version): `Z01_std_parallel_waist` / `Z01_std_add_waist` recommended<br>Other numbers: use `Z01_std_add_head` / `Z01_std_parallel_ankle` as the baseline; use `Z01_std` when head DoF is not needed<br>Soccer-related: single robot `Z01_std_football_player`; complete 3V3 soccer match `Z01_std_robocup` | Use `xml/<model>.xml` (final MJCF) as the MuJoCo training/export environment baseline; use `urdf/` and `csv/` for structure/inertia/limit reference. Do not train with `*_generated.xml` (missing patches, collisions, cameras, parallel constraints, etc.). The waist version for production number 37 has a fixed head; if head control is still needed during training, modify the config or copy the relevant parts from a head-enabled version into that file. `Z01_std_add_orin` is a compute-backpack combination whose torso mass may be inaccurate; use with caution and appropriately increase randomization ranges or values. Multiple description combinations exist depending on configuration; this package provides only the most typical ones, and others must be composed as needed. Joint DoF differs across versions (27/29 actuators); action spaces, observation joint order, and training data cannot be reused directly across versions. |
+| **Simulation (MuJoCo runtime)** | Use the XML files of the parallel versions for simulation to fully reproduce real-machine behavior:<br>`Z01_std_parallel_ankle` / `Z01_std_parallel_waist`<br>Use `Z01_std_football_player` when soccer/goal models are needed<br>Use `Z01_std_robocup` for complete 3V3 soccer match simulation | This package contains only model description files and the `header_generator.py` utility script, not simulation programs; load the corresponding final XML for the target machine. The `Z01_std_robocup` main file uses a 2.5 ms timestep (different from 1 ms in other single-robot models); use `Z01_std_robocup_large.xml` for the Large field. `Z01_std_football_player` includes the `scene/` directory and `../meshes/` via relative paths, so keep the directory structure intact when copying/extracting. |
+| **Data mapping (joint/data alignment)** | Use joint names and order in `urdf/<model>.urdf` and `csv/<model>_joints.csv` as the source of truth; use `xml/<model>.xml` for actuator/motor names, passive joint renaming, sites, tendons, and equalities | Always match **by joint name**, never assume identical indices:<br>1) Actuator count: 27 for base version, 29 for head/waist/parallel versions;<br>2) `add_head`/`add_orin`/`parallel_ankle` XML actuator order places `head_yaw`/`head_pitch` first, while `std`/`add_waist`/`parallel_waist` start with arms;<br>3) Parallel ankle: logical names `left/right_ankle_pitch/roll` correspond in XML to passive joints `*_passive_pitch_joint`/`*_passive_roll_joint`, while active motors `*_ankle_pitch_motor`/`*_ankle_roll_motor` actually drive `*_ankle_1`/`*_ankle_2`;<br>4) Parallel waist: `waist_pitch_motor`/`waist_roll_motor` actually drive `waist_1`/`waist_2`, and passive joints are `waist_passive_pitch_joint`/`waist_passive_roll_joint`;<br>5) The robot body of `Z01_std_football_player` is identical to `parallel_ankle`; in `Z01_std_robocup` every robot object name is prefixed with `robot_0X_`;<br>6) If the training/control side maintains a full joint set, models crop it by version; handle 27/29 dimensions and parallel-ankle space conversion, and verify the actual mapping against the corresponding model/policy configuration. |
+
+> The recommendations above are an initial draft; follow the actual training/deployment
+> workflow where it differs, and update this document as needed.
+
+---
+
+## 3. Directory Structure and Contents of Each Description File
+
+### 3.1 Common Directories and Files
+
+| Path | Description |
+|------|-------------|
+| `urdf_to_xml.yaml` | URDF → MJCF generation config: `extends`, `freejoint.pos`, `default`/`joints` (armature, etc.), `motors` (ctrlrange policy/rules/order), `visuals`, `patches` (xpath incremental patches), `extras`, `collisions` (capsule collisions), `validate.strict` |
+| `urdf/<model>.urdf` | Reference URDF: link inertia, visual meshes, joint origin/axis/limit, fixed/revolute joint definitions; model name matches directory name |
+| `csv/<model>_joints.csv` | Joint parameter table: one row per joint (name/type/parent_link/child_link, origin xyz/rpy, axis, limits/effort/velocity, armature, damping, friction); `armature` is a manually maintained column absent from URDF |
+| `csv/<model>_links.csv` | Link parameter table: one row per link (name/mass, center of mass xyz/rpy, six inertia components, `stl_file` and mesh poses, `stl_scale`) |
+| `meshes/` | Robot visual STL meshes (34 files: 32 referenced by URDF/XML + unreferenced `left_fist.stl`/`right_fist.stl`); CAD units are mm, `scale="0.001 0.001 0.001"` in XML |
+| `xml/<model>.xml` | **Final MJCF**: includes patches and capsule collisions; contains freejoint, motors, imu site/sensor trio, ground/lights, `depth_cam` camera, and parallel-mechanism/scene includes |
+| `xml/generated/<model>_generated.xml` | Auto-generated template (no patches/collisions/scene), retained only as an intermediate generation artifact; do not edit by hand or load directly. Currently only `Z01_std`, `Z01_std_add_orin`, `Z01_std_add_waist`, `Z01_std_football_player`, `Z01_std_parallel_waist` retain this file |
+| `xml/scene/` (football_player only) | `soccer_field.xml` (14×9 m field/lines/goals/ball/preview point, `<worldbody>` fragment)<br>`soccer_field_assets.xml` (textures/materials/center-circle mesh, `<asset>` fragment)<br>`soccer_field_large.xml` (22×14 m field for Large scene) |
+| `xml/robots/` (robocup only) | Six generated sub-models `robot_01.xml`..`robot_06.xml` (each a complete `<mujoco>` model with object names prefixed by `robot_0X_`) |
+| `xml/Z01_std_robocup{,_large}.xml` (robocup only) | Multi-robot main files: `Z01_std_robocup.xml` is generated; `Z01_std_robocup_large.xml` is the Large-field main file provided with the package |
+| `README.md` (robocup only) | Detailed notes on model composition, Large field, team colors, and key numbers |
+
+### 3.2 Directory Tree of Each Version
+
+#### `Z01_std/` (Production base version, 27 actuators)
+
+```
+Z01_std/
+├── urdf_to_xml.yaml                 # Series baseline config
+├── urdf/Z01_std.urdf                # 33 links / 32 joints (27 revolute + 5 fixed)
+├── csv/Z01_std_joints.csv           # 32 joint rows
+├── csv/Z01_std_links.csv            # 33 link rows
+├── meshes/                          # 34 STL files
+└── xml/
+    ├── Z01_std.xml                  # Final MJCF: 27 motors, depth_cam on torso_link
+    └── generated/Z01_std_generated.xml
+```
+
+#### `Z01_std_add_head/` (Head version, 29 actuators)
+
+```
+Z01_std_add_head/
+├── urdf_to_xml.yaml                 # extends ../Z01_std/urdf_to_xml.yaml
+├── urdf/Z01_std_add_head.urdf       # head_yaw/head_pitch are revolute
+├── csv/Z01_std_add_head_joints.csv
+├── csv/Z01_std_add_head_links.csv
+├── meshes/                          # 34 STL files (same as Z01_std)
+└── xml/
+    └── Z01_std_add_head.xml         # Final MJCF: 29 motors (head 2 first), depth_cam on head_pitch_link
+```
+
+> No `xml/generated/` directory.
+
+#### `Z01_std_add_orin/` (Head + Orin compute backpack version, 29 actuators)
+
+```
+Z01_std_add_orin/
+├── urdf_to_xml.yaml                 # extends ../Z01_std_add_head/urdf_to_xml.yaml; overrides torso capsule
+├── urdf/Z01_std_add_orin.urdf       # torso_link inertia/offset updated; rest same as add_head
+├── csv/Z01_std_add_orin_joints.csv
+├── csv/Z01_std_add_orin_links.csv   # torso_link mass 11.3162 kg
+├── meshes/                          # 34 STL files; torso_link.stl is the new torso mesh
+└── xml/
+    ├── Z01_std_add_orin.xml         # Final MJCF: 29 motors
+    └── generated/Z01_std_add_orin_generated.xml
+```
+
+> `*add_orin` is a compute-backpack combination usable when the backpack is installed;
+> however its torso mass may be inaccurate (no precise measured value), so use with
+> caution and appropriately increase randomization ranges or values.
+
+#### `Z01_std_add_waist/` (Waist version, 29 actuators; fixed head)
+
+```
+Z01_std_add_waist/
+├── urdf_to_xml.yaml                 # extends ../Z01_std/urdf_to_xml.yaml
+├── urdf/Z01_std_add_waist.urdf      # waist_pitch/waist_roll revolute, head fixed
+├── csv/Z01_std_add_waist_joints.csv
+├── csv/Z01_std_add_waist_links.csv
+├── meshes/                          # 34 STL files
+└── xml/
+    ├── Z01_std_add_waist.xml        # Final MJCF: 29 motors (14 arm + 3 waist + 12 leg)
+    └── generated/Z01_std_add_waist_generated.xml
+```
+
+#### `Z01_std_parallel_ankle/` (Parallel-ankle version, 29 actuators)
+
+```
+Z01_std_parallel_ankle/
+├── urdf_to_xml.yaml                 # extends ../Z01_std_add_head/urdf_to_xml.yaml; parallel-ankle patches
+├── urdf/Z01_std_parallel_ankle.urdf # 37 links / 36 joints (including ankle_1/ankle_2)
+├── csv/Z01_std_parallel_ankle_joints.csv
+├── csv/Z01_std_parallel_ankle_links.csv
+├── meshes/                          # 34 STL files
+└── xml/
+    └── Z01_std_parallel_ankle.xml   # Final MJCF: 29 motors, passive ankle joints + 4 tendons + 4 equalities + 19 sites
+```
+
+> No `xml/generated/` directory.
+
+#### `Z01_std_football_player/` (Parallel ankle + single-robot soccer field, 29 actuators; soccer/goal model)
+
+```
+Z01_std_football_player/
+├── urdf_to_xml.yaml                 # extends ../Z01_std_parallel_ankle/urdf_to_xml.yaml; scene include patches
+├── urdf/Z01_std_football_player.urdf  # robot body identical to parallel_ankle
+├── csv/Z01_std_football_player_joints.csv
+├── csv/Z01_std_football_player_links.csv
+├── meshes/                          # 37 files: 34 robot STL + 3 field OBJ
+│                                    #   (center_circle_ring.obj / center_circle_ring_large.obj / corner_arc_ring.obj)
+└── xml/
+    ├── Z01_std_football_player.xml  # Final MJCF: robot body + 2 scene includes
+    ├── generated/Z01_std_football_player_generated.xml
+    └── scene/
+        ├── soccer_field.xml
+        ├── soccer_field_assets.xml
+        └── soccer_field_large.xml
+```
+
+#### `Z01_std_parallel_waist/` (Parallel-waist version, 29 actuators; fixed head, serial ankle)
+
+```
+Z01_std_parallel_waist/
+├── urdf_to_xml.yaml                 # extends ../Z01_std_add_waist/urdf_to_xml.yaml; parallel-waist patches
+├── urdf/Z01_std_parallel_waist.urdf # 35 links / 34 joints (including waist_1/waist_2)
+├── csv/Z01_std_parallel_waist_joints.csv
+├── csv/Z01_std_parallel_waist_links.csv
+├── meshes/                          # 34 STL files
+└── xml/
+    ├── Z01_std_parallel_waist.xml   # Final MJCF: 29 motors, passive waist joints + 2 tendons + 2 equalities + 9 sites
+    └── generated/Z01_std_parallel_waist_generated.xml
+```
+
+#### `Z01_std_robocup/` (6-robot 3V3 RoboCup soccer scene, no standalone robot parameter files)
+
+```
+Z01_std_robocup/
+├── README.md                        # Scene details: model composition, team colors, key numbers
+└── xml/
+    ├── Z01_std_robocup.xml          # 6-robot small-field main file (generated artifact)
+    ├── Z01_std_robocup_large.xml    # 6-robot Large-field main file (provided with package; generator does not rebuild it by default)
+    ├── robots/
+    │   ├── robot_01.xml             # Complete <mujoco> sub-model per robot (object names prefixed robot_01_)
+    │   ├── robot_02.xml
+    │   ├── robot_03.xml
+    │   ├── robot_04.xml
+    │   ├── robot_05.xml
+    │   └── robot_06.xml
+    └── fifa_trionda_ball_world_cup_2026/
+        ├── ball.obj                 # Large-scene soccer ball visual mesh (CC-BY-4.0, see license.txt)
+        ├── license.txt
+        └── textures/basic_fx_baseColor.png
+```
+
+> The source of truth for `Z01_std_robocup` is
+> `Z01_std_parallel_ankle/xml/Z01_std_parallel_ankle.xml`; after changing the robot
+> body or field, regenerate the corresponding files. Meshes are shared from
+> `Z01_std_football_player/meshes/`, and scene assets are included by relative paths;
+> keep the relative directory structure when moving the package.
+
+---
+
+## 4. Robot Production Number Ranges and Selection
+
+| Production number range | Recommended description files | Notes |
+|-------------------------|------------------------------|-------|
+| Production number ≤ 35 | Old-version description files (not included in this package) | Robots with production number ≤ 35 currently use old-version description files; contact technical staff to obtain them if needed |
+| Production number 37 | `Z01_std_parallel_waist` / `Z01_std_add_waist` (waist version) | Recommended for training; the head is fixed in this version. If head control is still needed during training, modify the config or copy the relevant parts from a head-enabled version into that file |
+| Other numbers | Based on `Z01_std_add_head` / `Z01_std_parallel_ankle` | Robots with other numbers should train with description files based on these two versions; use `Z01_std` when head DoF is not needed |
+
+### 4.1 Scene and Configuration Combination Notes
+
+- **Simulation**: use the XML files of the parallel versions to fully reproduce
+  real-machine behavior (`Z01_std_parallel_ankle`, `Z01_std_parallel_waist`, and the
+  corresponding soccer scene variants).
+- **Configuration combinations**: depending on configuration (head or no head, Orin
+  backpack or not, parallel waist/ankle or not), many description file combinations
+  exist; this package provides only the most typical ones, and others must be composed
+  as needed.
+- **Compute backpack (Orin)**: `*add_orin` is a compute-backpack combination; use
+  `Z01_std_add_orin` when the backpack is installed. Its torso mass may be inaccurate
+  (no precise measured value), so use with caution and appropriately increase
+  randomization ranges or values.
+- **Soccer/goal models**: when soccer, goal, and related models are also needed, use
+  `*football_player` (`Z01_std_football_player`).
+- **3V3 soccer match simulation**: for a complete 3V3 soccer match simulation, use
+  `*robocup` (`Z01_std_robocup`).
+
+---
+
+## 5. Utility Script
+
+The `utils/` directory in this package contains only `header_generator.py`, which
+generates C++ headers from the final MJCF:
 
 ```bash
-python3 robot_assets/utils/gen_robocup_multi_xml.py          # regenerate main file + 6 robot fragments
-python3 robot_assets/utils/gen_robocup_multi_xml.py --check  # validate only (names / joint addresses / frustum / loading)
+python3 utils/header_generator.py <model>/xml/<model>.xml -o <output.h> --namespace <namespace>
 ```
 
-## RoboCup scene — key figures
-
-Verified by `gen_robocup_multi_xml.py --check`:
-
-```
-nq=247 nv=240 nu=174 ncam=6 ngeom=392
-robot_01..06 base free joint qpos offsets: 0 / 40 / 80 / 120 / 160 / 200
-soccer ball free joint:                    qpos = 240
-```
-
-- Each robot occupies 40 qpos (7 floating base + 33 joints); simulation code always resolves addresses **by name**, never by hard-coded offset.
-- Field (RoboCup adult size): 14 m × 9 m, goals 2.6 m wide × 1.2 m high, centre circle r = 1.8 m. Ball spawns at field centre `(0, 0, 0.11)`.
-- `<size njmax="4000" nconmax="2000"/>` is required for six humanoids colliding (~340 contacts observed); arena is ~900 MB **virtual** but only ~95 MB RSS.
-- Compatible with MuJoCo **3.1.1**: per-robot submodels are duplicated via `<include>` merging, because `<attach>` / `<replicate>` require MuJoCo 3.2+ / 3.4+.
-
-## Notes for downstream simulation packages
-
-- `mj_sim` picks up models via `file(GLOB */xml/*.xml)`; after adding a model, re-run `colcon build --cmake-force-configure --packages-select mj_sim` so `robot_header/<model>.h` is regenerated.
-- Design notes (why six `<include>` submodels, camera frustum sizing, arena memory behaviour, header-generator caveats) are documented in [`Z01_std_robocup/README.md`](Z01_std_robocup/README.md).
+- `xml_file`: input MuJoCo XML;
+- `-o/--output`: output header file path (defaults to `<lowercase namespace>_config.h`);
+- `--namespace`: namespace of the generated header (defaults to `Robot`).

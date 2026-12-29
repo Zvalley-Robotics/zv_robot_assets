@@ -44,8 +44,8 @@
   </asset>
   <worldbody>
     <body name="torso_link" pos="0 0 0.9">
-      <joint type="free"/>
-      <inertial pos="0 0 0" mass="11.7558" fullinertia="0.116973861 0.120330169 0.0699938103 4.66457855e-05 -0.00315101821 -0.0106531289"/>
+      <joint type="free" damping="0" frictionloss="0" armature="0"/>
+      <inertial pos="-0.00243701214 -0.0138347449 0.129103346" mass="11.7558" fullinertia="0.127845288 0.130950681 0.0701392275 -0.000284404144 -0.000428317034 -0.0101400352"/>
       <site name="imu" size="0.01" pos="0 0 0"/>
       <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.418 0.418 0.418 1" mesh="torso_link"/>
       <geom size="0.02" contype="0" conaffinity="0" group="1" density="0" rgba="0.76 0.76 0.76 0.8"/>

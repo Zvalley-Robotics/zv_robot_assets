@@ -1,5 +1,5 @@
 # Z01_std_football_player URDF → XML 生成配置
-# 机器人本体与 Z01_std_parallel_ankle 完全一致（csv/urdf/网格直接复制）；
+# 机器人本体采用并联踝构型（csv/urdf/网格与并联踝版本一致）；
 # 场景部分由 xml/scene/ 提供：
 #   - scene/soccer_field_assets.xml：纹理/材质/中圈环网格（并入 <asset>）
 #   - scene/soccer_field.xml：草坪/白线/双方球门/足球/放置预览点（并入 <worldbody>）
@@ -20,12 +20,12 @@ patches:
       <include file="scene/soccer_field_assets.xml"/>
   # --- 场地与世界场景（草坪/白线/双方球门/足球/预览点）并入 <worldbody> 末尾 ---
   # 必须置于机器人之后：场地自带足球（soccer_ball 的 freejoint），若排在机器人
-  # 之前会占据 qpos[0:7]，使仿真节点的基座初始化（硬编码 qpos[0:7]）写错对象。
+  # 之前会占据 qpos[0:7]，导致基座初始化写入错误对象。
   - op: append
     xpath: "worldbody"
     xml: |
       <include file="scene/soccer_field.xml"/>
-  # --- 保留生成器默认地面（geom name="ground"，不参与足球模式的显隐）---
-  # 目的：soccer_mode 关闭时场地（field_ground 等 field_* 前缀 geom）会被整体
-  # 隐藏（contype/conaffinity 置 0），若模型自身没有地面，机器人会一直下落。
+  # --- 保留生成器默认地面（geom name="ground"，不参与场地显隐）---
+  # 关闭场地显示时（field_* 前缀 geom 的 contype/conaffinity 置 0），模型自身
+  # 仍需有效地面，否则机器人会一直下落。
   # 场地可见时 field_ground 位于 z=0.0005，高于本地面，机器人实际踩在草地上。

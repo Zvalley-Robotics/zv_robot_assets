@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <mujoco model="robot_05">
-  <!-- 由 robot_assets/utils/gen_robocup_multi_xml.py 生成，请勿手改；机器人描述的唯一真源是 Z01_std_parallel_ankle/xml/Z01_std_parallel_ankle.xml-->
+  <!-- 自动生成的机器人子模型，请勿手改-->
   <worldbody>
     <body name="robot_05_torso_link" pos="-3.5000 -5.2000 0.9000" euler="0 0 1.5707963268">
-      <joint type="free" />
-      <inertial pos="0.00119101608 -0.000616756585 0.171304113" mass="9.9317" fullinertia="0.150214068 0.137087305 0.034883289 0.000189441331 0.000509034904 -0.000741135778" />
+      <joint type="free" damping="0" frictionloss="0" armature="0" />
+      <inertial pos="-0.00167737606 -2.75554037e-05 0.120635857" mass="11.7855" fullinertia="0.123889132 0.133497524 0.0593974019 -0.0018166914 0.00183294932 -0.0111160087" />
       <site name="robot_05_imu" size="0.01" pos="0 0 0" />
       <geom pos="0 0 -0.043" type="mesh" contype="0" conaffinity="0" group="1" density="0" mesh="torso_link" material="team_red_mat" />
       <body name="robot_05_left_shoulder_pitch_link" pos="0 0.0983462 0.248497">
